@@ -497,6 +497,18 @@ server <- function(input, output, session) {
       filter(Curve == "95th") %>%
       arrange(Sex, AgeYears)
     
+    # Severe obesity begins at 120% of the 95th percentile or BMI 35,
+    # whichever threshold is lower.
+    pSevere <- bmi %>%
+      filter(
+        Sex %in% input$sexFilter,
+        AgeYears >= input$ageRange[1],
+        AgeYears <= input$ageRange[2]
+      ) %>%
+      mutate(BMISevere = pmin(pct120ofP95, 35)) %>%
+      select(Sex, AgeYears, BMISevere) %>%
+      arrange(Sex, AgeYears)
+    
     ribbonData <-
       p5 %>%
       select(Sex, AgeYears, BMI5 = BMI) %>%
@@ -508,6 +520,10 @@ server <- function(input, output, session) {
       left_join(
         p95 %>%
           select(Sex, AgeYears, BMI95 = BMI),
+        by = c("Sex","AgeYears")
+      ) %>%
+      left_join(
+        pSevere,
         by = c("Sex","AgeYears")
       )
     
@@ -546,8 +562,17 @@ server <- function(input, output, session) {
       geom_ribbon(
         aes(
           ymin = BMI95,
-          ymax = max(ribbonData$BMI95) + 5,
+          ymax = BMISevere,
           fill = "Obesity"
+        ),
+        alpha = .45
+      ) +
+      
+      geom_ribbon(
+        aes(
+          ymin = BMISevere,
+          ymax = max(ribbonData$BMISevere) + 5,
+          fill = "Severe Obesity"
         ),
         alpha = .45
       ) +
@@ -564,7 +589,9 @@ server <- function(input, output, session) {
           
           "Overweight" = "darkorange2",
           
-          "Obesity" = "red3"
+          "Obesity" = "red3",
+          
+          "Severe Obesity" = "firebrick4"
           
         )
         
