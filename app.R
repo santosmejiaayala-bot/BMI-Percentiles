@@ -257,7 +257,7 @@ server <- function(input, output, session) {
     if (input$ageUnits == "Years") {
       updateNumericInput(
         session, "userAge",
-        min = 2, max = 20, step = 0.5,
+        min = 2, max = 20, step = 1 / 24,
         value = min(20, max(2, input$userAge / 12))
       )
     } else {
