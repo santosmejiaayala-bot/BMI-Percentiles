@@ -28,6 +28,13 @@ convert_to_months <- function(age, units) {
 
 nearest_reference <- function(age_months, user_sex) {
   
+  # The reference data covers ages 24 through 240 months (2–20 years).
+  if (!is.finite(age_months) ||
+      age_months < min(bmi$agemos) ||
+      age_months > max(bmi$agemos)) {
+    return(NULL)
+  }
+  
   sex_code <- if (user_sex == "Boy") 1 else 2
   
   ref <- bmi %>%
@@ -174,7 +181,9 @@ ui <- fluidPage(
             "userAge",
             "Age",
             value = 10,
-            min = 2
+            min = 2,
+            max = 20,
+            step = 0.5
           )
           
         ),
@@ -243,6 +252,23 @@ ui <- fluidPage(
 # Server
 server <- function(input, output, session) {
   
+  # Keep numeric age limits aligned with the selected unit.
+  observeEvent(input$ageUnits, {
+    if (input$ageUnits == "Years") {
+      updateNumericInput(
+        session, "userAge",
+        min = 2, max = 20, step = 0.5,
+        value = min(20, max(2, input$userAge / 12))
+      )
+    } else {
+      updateNumericInput(
+        session, "userAge",
+        min = 24, max = 240, step = 1,
+        value = min(240, max(24, input$userAge * 12))
+      )
+    }
+  })
+  
   filteredData <- reactive({
     
     curve_data(
@@ -263,8 +289,7 @@ server <- function(input, output, session) {
       input$userAge,
       input$ageUnits
     )
-    print(input$userSex)
-    print(unique(bmi$sex))
+    
     ref <- nearest_reference(
       ageMonths,
       input$userSex
@@ -295,12 +320,16 @@ server <- function(input, output, session) {
   
   output$percentileText <- renderUI({
     
-    req(userResult())
+    result <- userResult()
+    validate(need(
+      !is.null(result),
+      "Enter an age from 2 to 20 years (24 to 240 months)."
+    ))
     
     tagList(
       
       h3(
-        round(userResult()$percentile,1)
+        round(result$percentile, 1)
       ),
       
       strong("BMI Percentile")
@@ -311,12 +340,16 @@ server <- function(input, output, session) {
   
   output$categoryText <- renderUI({
     
-    req(userResult())
+    result <- userResult()
+    validate(need(
+      !is.null(result),
+      "Enter an age from 2 to 20 years (24 to 240 months)."
+    ))
     
     tagList(
       
       h4(
-        userResult()$category
+        result$category
       ),
       
       strong("CDC Classification")
