@@ -76,9 +76,15 @@ calculate_percentile <- function(user_bmi, ref){
   
 }
 
-weight_category <- function(percentile) {
+weight_category <- function(percentile, user_bmi, ref) {
   
-  if (percentile < 5) {
+  # CDC severe-obesity definition: >=120% of the 95th percentile
+  # or BMI >=35 kg/m^2 for children and adolescents.
+  severe_obesity_cutoff <- ref$pct120ofP95
+  
+  if (user_bmi >= severe_obesity_cutoff || user_bmi >= 35) {
+    "Severe Obesity"
+  } else if (percentile < 5) {
     "Underweight"
   } else if (percentile < 85) {
     "Healthy Weight"
@@ -313,7 +319,7 @@ server <- function(input, output, session) {
       bmi = input$userBMI,
       sex = input$userSex,
       percentile = percentile,
-      category = weight_category(percentile)
+      category = weight_category(percentile, input$userBMI, ref)
     )
     
   })
