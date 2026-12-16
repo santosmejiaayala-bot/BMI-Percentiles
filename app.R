@@ -263,11 +263,11 @@ server <- function(input, output, session) {
     } else {
       updateNumericInput(
         session, "userAge",
-        min = 24, max = 240, step = 1,
+        min = 24, max = 240, step = 0.5,
         value = min(240, max(24, input$userAge * 12))
       )
     }
-  })
+  }, ignoreInit = TRUE)
   
   filteredData <- reactive({
     
